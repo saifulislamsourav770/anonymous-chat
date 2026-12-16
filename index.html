@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anonymous Chat — অচেনা বন্ধু</title>
+<meta name="description" content="Chat anonymously with a stranger from a country you choose. No signup.">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Hind Siliguri',sans-serif;background:#0f172a;color:#e2e8f0}
+.wrap{max-width:640px;margin:0 auto;padding:16px;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:8px 0}
+.card{background:#1e293b;border-radius:16px;padding:18px;margin-top:14px}
+label{display:block;margin:12px 0 6px;font-size:14px;color:#94a3b8}
+select,input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600}
+.primary{background:#22c55e;color:#052e16;width:100%;margin-top:16px}.primary:disabled{opacity:.4}
+.ghost{background:#334155;color:#e2e8f0}.danger{background:#ef4444;color:#fff}
+#chat{flex:1;display:none;flex-direction:column}
+#msgs{flex:1;overflow-y:auto;padding:12px 4px;display:flex;flex-direction:column;gap:8px;min-height:300px}
+.m{max-width:80%;padding:10px 14px;border-radius:16px;line-height:1.45;word-break:break-word}
+.me{align-self:flex-end;background:#22c55e;color:#052e16;border-bottom-right-radius:4px}
+.them{align-self:flex-start;background:#334155;border-bottom-left-radius:4px}
+.sys{align-self:center;color:#94a3b8;font-size:13px;text-align:center}
+.row{display:flex;gap:8px}.row input{flex:1}
+.small{font-size:13px;color:#94a3b8}.warn{background:#451a03;border:1px solid #92400e;padding:10px;border-radius:10px;font-size:13px}
+#typing{height:20px;color:#94a3b8;font-size:13px}
+.hist div{border-top:1px solid #334155;padding:8px 0;font-size:14px}
+</style></head><body><div class="wrap">
+<header><h1 id="t-title">💬 Anonymous Chat</h1><button class="ghost" id="langBtn">English</button></header>
+<div class="small" id="online">● …</div>
+
+<div class="card" id="gate">
+<p id="t-gate"></p>
+<div class="warn" id="t-warn"></div>
+<label><input type="checkbox" id="age"> <span id="t-age"></span></label>
+<label id="t-my"></label><select id="myCountry"></select>
+<label id="t-want"></label><select id="wantCountry"></select>
+<button class="primary" id="startBtn" disabled></button>
+<label id="t-resume"></label>
+<div class="row"><input type="text" id="resumeCode" maxlength="8" placeholder="ABC123"><button class="ghost" id="resumeBtn">↩</button></div>
+</div>
+
+<div class="card" id="wait" style="display:none;text-align:center">
+<p style="font-size:40px">🔍</p><p id="t-waiting"></p><p class="small" id="waitInfo"></p>
+<button class="ghost" id="cancelBtn"></button></div>
+
+<div id="chat">
+<div class="card" style="padding:12px">
+<b id="partnerInfo"></b> <span class="small" id="roomInfo"></span>
+<div style="float:right"><button class="ghost" id="reportBtn">🚩</button> <button class="danger" id="endBtn">✕</button></div>
+<div class="small" id="t-safety"></div></div>
+<div id="msgs"></div><div id="typing"></div>
+<div class="row"><input type="text" id="msgInput" maxlength="500"><button class="primary" style="width:auto;margin:0" id="sendBtn">➤</button></div>
+</div>
+
+<div class="card hist" id="historyCard" style="display:none"><b id="t-history"></b><div id="history"></div></div>
+<p class="small" style="text-align:center">Life With Saiful • <span id="t-foot"></span></p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const COUNTRIES=[["BD","🇧🇩 Bangladesh"],["IN","🇮🇳 India"],["PK","🇵🇰 Pakistan"],["SA","🇸🇦 Saudi Arabia"],["AE","🇦🇪 UAE"],["QA","🇶🇦 Qatar"],["KW","🇰🇼 Kuwait"],["MY","🇲🇾 Malaysia"],["SG","🇸🇬 Singapore"],["GB","🇬🇧 UK"],["US","🇺🇸 USA"],["CA","🇨🇦 Canada"],["AU","🇦🇺 Australia"],["NP","🇳🇵 Nepal"],["LK","🇱🇰 Sri Lanka"],["ID","🇮🇩 Indonesia"],["TR","🇹🇷 Turkey"],["EG","🇪🇬 Egypt"],["NG","🇳🇬 Nigeria"],["BR","🇧🇷 Brazil"],["DE","🇩🇪 Germany"],["FR","🇫🇷 France"],["IT","🇮🇹 Italy"],["ES","🇪🇸 Spain"],["JP","🇯🇵 Japan"],["KR","🇰🇷 South Korea"],["CN","🇨🇳 China"],["RU","🇷🇺 Russia"],["ZA","🇿🇦 South Africa"],["ANY","🌍 Worldwide / যেকোনো দেশ"]];
+const T={bn:{title:"💬 অচেনা বন্ধু চ্যাট",gate:"নাম ছাড়া, সাইন-আপ ছাড়া — পছন্দের দেশের অচেনা মানুষের সঙ্গে চ্যাট করুন।",warn:"⚠️ নিজের নাম, নম্বর, ঠিকানা, টাকা বা ছবি কাউকে দেবেন না। লিংক/নম্বর পাঠানো বন্ধ আছে। খারাপ আচরণে Report/Block করুন।",age:"আমার বয়স ১৮+ এবং নিয়ম মানব",my:"আমার দেশ",want:"যে দেশের মানুষের সঙ্গে কথা বলতে চাই",start:"চ্যাট শুরু করুন",resume:"আগের চ্যাটে ফিরতে Resume Code",waiting:"অচেনা বন্ধু খুঁজছি…",cancel:"বাতিল",safety:"ব্যক্তিগত তথ্য দেবেন না",history:"আগের চ্যাট (ব্যাকআপ)",foot:"নিরাপদে চ্যাট করুন",online:n=>`● এখন অনলাইনে: ${n} জন`,first:"আপনিই প্রথম! বন্ধুদের লিংকটা পাঠান।",typing:"লিখছে…",ended:"চ্যাট শেষ হয়েছে।",blocked:"এই বার্তা পাঠানো যাবে না (লিংক/নম্বর/খারাপ ভাষা)।",partner:(c,code)=>`অচেনা বন্ধু • ${c}`,room:c=>`Resume Code: ${c} (ডিসকানেক্ট হলে এই কোডে ফিরুন)`,away:"বন্ধুর সংযোগ বিচ্ছিন্ন — অপেক্ষা করুন, ফিরে আসতে পারে…",back:"বন্ধু ফিরে এসেছে ✅",reported:"Report করা হয়েছে, Block করা হয়েছে।",placeholder:"বার্তা লিখুন…"},
+en:{title:"💬 Anonymous Chat",gate:"No name, no signup — chat with a stranger from a country you choose.",warn:"⚠️ Never share your name, number, address, money or photos. Links/numbers are blocked. Report/Block bad behaviour.",age:"I am 18+ and agree to the rules",my:"My country",want:"I want to chat with someone from",start:"Start chatting",resume:"Resume code to rejoin a chat",waiting:"Finding a stranger…",cancel:"Cancel",safety:"Do not share personal info",history:"Past chats (backup)",foot:"Chat safely",online:n=>`● Online now: ${n}`,first:"You are the first one here! Share the link with friends.",typing:"typing…",ended:"Chat ended.",blocked:"Message blocked (link/number/abuse).",partner:(c,code)=>`Stranger • ${c}`,room:c=>`Resume Code: ${c} (use it to rejoin if disconnected)`,away:"Partner disconnected — please wait, they may return…",back:"Partner is back ✅",reported:"Reported and blocked.",placeholder:"Type a message…"}};
+let lang=localStorage.getItem('ac-lang')||'bn';
+function applyLang(){const t=T[lang];document.documentElement.lang=lang;$('langBtn').textContent=lang=='bn'?'English':'বাংলা';
+$('t-title').textContent=t.title;$('t-gate').textContent=t.gate;$('t-warn').textContent=t.warn;$('t-age').textContent=t.age;
+$('t-my').textContent=t.my;$('t-want').textContent=t.want;$('startBtn').textContent=t.start;$('t-resume').textContent=t.resume;
+$('t-waiting').textContent=t.waiting;$('cancelBtn').textContent=t.cancel;$('t-safety').textContent=t.safety;
+$('t-history').textContent=t.history;$('t-foot').textContent=t.foot;$('msgInput').placeholder=t.placeholder;renderHistory();updateOnline();}
+$('langBtn').onclick=()=>{lang=lang=='bn'?'en':'bn';localStorage.setItem('ac-lang',lang);applyLang()};
+for(const [c,n] of COUNTRIES){if(c!='ANY')$('myCountry').add(new Option(n,c));$('wantCountry').add(new Option(n,c));}
+$('myCountry').value=localStorage.getItem('ac-my')||'BD';$('wantCountry').value=localStorage.getItem('ac-want')||'ANY';
+$('age').onchange=e=>$('startBtn').disabled=!e.target.checked;
+
+// safety filter
+const ABUSE=['fuck','shit','bitch','asshole','sex chat','nude','porn','মাদারচোদ','খানকি','বাল','চুদি','হোগা','মাগি','শালা কুত্তা'];
+function clean(s){const low=s.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+ if(/https?:|www\.|\.com|\.bd|\.net|@|\+?\d[\d\s-]{6,}\d/.test(low))return false;
+ return !ABUSE.some(w=>low.includes(w));}
+
+// identity
+let myId=localStorage.getItem('ac-id');if(!myId){myId='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('ac-id',myId);}
+const NAMES=['নীল আকাশ','চাঁদনী','পাখি','নদী','বৃষ্টি','তারা','সাগর','ফুল','মেঘ','রোদ','Blue Sky','Moon','River','Star','Cloud','Ocean','Flower','Rain'];
+let myName=localStorage.getItem('ac-name');if(!myName){myName=NAMES[Math.floor(Math.random()*NAMES.length)]+'-'+Math.floor(100+Math.random()*900);localStorage.setItem('ac-name',myName);}
+let blocked=JSON.parse(localStorage.getItem('ac-blocked')||'[]');
+
+// MQTT public broker (free, no account) with fallback
+const PREFIX='lws-anon-chat-v1';
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let client,state='idle',partner=null,room=null,peers={},waitSince=0,inviteLock=false;
+function connect(bi=0){client=mqtt.connect(BROKERS[bi%BROKERS.length],{clientId:myId+'-'+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:10000,
+ will:{topic:`${PREFIX}/presence/${myId}`,payload:'',retain:true}});
+ client.on('connect',()=>{client.subscribe([`${PREFIX}/presence/+`,`${PREFIX}/inbox/${myId}`]);heartbeat();});
+ client.on('message',onMsg);
+ client.on('offline',()=>{if(state=='chat')sys(T[lang].away);});
+ client.on('error',()=>{try{client.end(true)}catch(e){} setTimeout(()=>connect(bi+1),3000);});}
+function pub(topic,obj,retain){client&&client.connected&&client.publish(topic,typeof obj=='string'?obj:JSON.stringify(obj),{retain:!!retain});}
+function heartbeat(){if(!client||!client.connected)return;
+ pub(`${PREFIX}/presence/${myId}`,{id:myId,name:myName,country:$('myCountry').value,want:$('wantCountry').value,state,ts:Date.now()},true);}
+setInterval(heartbeat,5000);
+function updateOnline(){const now=Date.now();const n=Object.values(peers).filter(p=>now-p.ts<15000).length+1;
+ $('online').textContent=T[lang].online(n)+(n<=1?' — '+T[lang].first:'');}
+setInterval(()=>{updateOnline();tryMatch();},3000);
+
+function compatible(p){const my=$('myCountry').value,want=$('wantCountry').value;
+ const broad=Date.now()-waitSince>25000;
+ return p.state=='waiting'&&p.id!=myId&&!blocked.includes(p.id)&&
+  (broad||((want=='ANY'||want==p.country)&&(p.want=='ANY'||p.want==my)));}
+function tryMatch(){if(state!='waiting'||inviteLock)return;
+ const cands=Object.values(peers).filter(compatible).sort((a,b)=>a.id<b.id?-1:1);
+ if(!cands.length)return;const p=cands[0];
+ if(myId<p.id){ // lower id invites, avoids double-pairing
+  inviteLock=true;room=Math.random().toString(36).slice(2,8).toUpperCase();
+  pub(`${PREFIX}/inbox/${p.id}`,{type:'invite',from:myId,name:myName,country:$('myCountry').value,room});
+  setTimeout(()=>{inviteLock=false;},6000);}}
+function joinRoom(r,p){room=r;partner=p;state='chat';inviteLock=false;heartbeat();
+ client.subscribe(`${PREFIX}/room/${room}`);
+ $('gate').style.display='none';$('wait').style.display='none';$('chat').style.display='flex';$('msgs').innerHTML='';
+ const cname=(COUNTRIES.find(c=>c[0]==p.country)||[])[1]||p.country;
+ $('partnerInfo').textContent=T[lang].partner(cname)+' • '+p.name;$('roomInfo').textContent=T[lang].room(room);
+ localStorage.setItem('ac-session',JSON.stringify({room,partner:p,ts:Date.now()}));
+ pub(`${PREFIX}/room/${room}`,{type:'hello',from:myId,name:myName,country:$('myCountry').value});}
+function onMsg(topic,payload){const s=payload.toString();
+ if(topic.startsWith(`${PREFIX}/presence/`)){if(!s){delete peers[topic.split('/').pop()];}else{try{const p=JSON.parse(s);peers[p.id]=p;}catch(e){}}updateOnline();tryMatch();return;}
+ let m;try{m=JSON.parse(s)}catch(e){return}
+ if(topic==`${PREFIX}/inbox/${myId}`){
+  if(m.type=='invite'&&state=='waiting'&&!blocked.includes(m.from)){
+   pub(`${PREFIX}/inbox/${m.from}`,{type:'accept',from:myId,name:myName,country:$('myCountry').value,room:m.room});
+   joinRoom(m.room,{id:m.from,name:m.name,country:m.country});}
+  if(m.type=='accept'&&state=='waiting'&&m.room==room)joinRoom(room,{id:m.from,name:m.name,country:m.country});
+  return;}
+ if(room&&topic==`${PREFIX}/room/${room}`&&m.from!=myId){
+  if(m.type=='msg'){if(clean(m.text)){addMsg(m.text,'them');saveHist(m.text,partner?partner.name:'?');}}
+  if(m.type=='typing'){$('typing').textContent=(partner?partner.name:'')+' '+T[lang].typing;clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',2500);}
+  if(m.type=='hello'){sys(T[lang].back);if(!partner)partner={id:m.from,name:m.name,country:m.country};}
+  if(m.type=='end'){sys(T[lang].ended);endChat(false);}
+  if(m.type=='away')sys(T[lang].away);}}
+window.addEventListener('beforeunload',()=>{if(state=='chat'&&room)pub(`${PREFIX}/room/${room}`,{type:'away',from:myId});});
+
+function sys(t){const d=document.createElement('div');d.className='m sys';d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
+function addMsg(t,who){const d=document.createElement('div');d.className='m '+who;d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
+function saveHist(text,who){let h=JSON.parse(localStorage.getItem('ac-history')||'[]');
+ h.push({room,who,text,ts:Date.now()});localStorage.setItem('ac-history',JSON.stringify(h.slice(-200)));renderHistory();}
+function renderHistory(){const h=JSON.parse(localStorage.getItem('ac-history')||'[]');
+ $('historyCard').style.display=h.length?'block':'none';
+ $('history').innerHTML=h.slice(-10).reverse().map(x=>`<div><b>${x.who}</b>: ${x.text.replace(/</g,'&lt;')} <span class="small">${new Date(x.ts).toLocaleString()}</span></div>`).join('');}
+function send(){const v=$('msgInput').value.trim();if(!v||state!='chat')return;
+ if(!clean(v)){sys(T[lang].blocked);return;}
+ pub(`${PREFIX}/room/${room}`,{type:'msg',from:myId,text:v});addMsg(v,'me');saveHist(v,myName);$('msgInput').value='';}
+$('sendBtn').onclick=send;$('msgInput').onkeydown=e=>{if(e.key=='Enter')send();};
+let lastType=0;$('msgInput').oninput=()=>{if(Date.now()-lastType>2000&&state=='chat'){lastType=Date.now();pub(`${PREFIX}/room/${room}`,{type:'typing',from:myId});}};
+function endChat(notify=true){if(notify&&room)pub(`${PREFIX}/room/${room}`,{type:'end',from:myId});
+ if(room)client.unsubscribe(`${PREFIX}/room/${room}`);
+ state='idle';partner=null;room=null;localStorage.removeItem('ac-session');heartbeat();
+ $('chat').style.display='none';$('wait').style.display='none';$('gate').style.display='block';}
+$('endBtn').onclick=()=>endChat(true);
+$('reportBtn').onclick=()=>{if(partner){blocked.push(partner.id);localStorage.setItem('ac-blocked',JSON.stringify(blocked));
+ pub(`${PREFIX}/reports`,{from:myId,reported:partner.id,room,ts:Date.now()});alert(T[lang].reported);}endChat(true);};
+$('startBtn').onclick=()=>{localStorage.setItem('ac-my',$('myCountry').value);localStorage.setItem('ac-want',$('wantCountry').value);
+ state='waiting';waitSince=Date.now();$('gate').style.display='none';$('wait').style.display='block';
+ $('waitInfo').textContent=myName+' • '+(COUNTRIES.find(c=>c[0]==$('myCountry').value)||[])[1];heartbeat();tryMatch();};
+$('cancelBtn').onclick=()=>{state='idle';heartbeat();$('wait').style.display='none';$('gate').style.display='block';};
+$('resumeBtn').onclick=()=>{const code=$('resumeCode').value.trim().toUpperCase();if(code.length<4)return;
+ const sess=JSON.parse(localStorage.getItem('ac-session')||'null');
+ joinRoom(code,sess&&sess.room==code?sess.partner:{id:'?',name:'Stranger',country:'ANY'});};
+connect();applyLang();
+</script></body></html>
