@@ -1,175 +1,417 @@
 <!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anonymous Chat — অচেনা বন্ধু</title>
-<meta name="description" content="Chat anonymously with a stranger from a country you choose. No signup.">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HelloBD — Say Hello to a Stranger</title>
+<meta name="description" content="HelloBD is a free anonymous chat app. No signup, no profile — choose a country and say hello to a stranger in seconds.">
+<meta name="theme-color" content="#0b1220">
+<meta property="og:type" content="website">
+<meta property="og:title" content="HelloBD — Say Hello to a Stranger">
+<meta property="og:description" content="Free anonymous chat. No signup. Choose a country, meet someone new, and chat safely.">
+<meta property="og:image" content="logo.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23063b2a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230f172a%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22bub%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2322c55e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2300a651%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22112%22%20fill%3D%22url%28%23bg%29%22%2F%3E%3Cpath%20d%3D%22M82%2092h348a54%2054%200%200%201%2054%2054v190a54%2054%200%200%201-54%2054H238l-104%2092v-92H82a54%2054%200%200%201-54-54V146a54%2054%200%200%201%2054-54z%22%20fill%3D%22url%28%23bub%29%22%2F%3E%3Ctext%20x%3D%22238%22%20y%3D%22302%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2CArial%2Csans-serif%22%20font-size%3D%22150%22%20font-weight%3D%22800%22%20fill%3D%22%23ffffff%22%20letter-spacing%3D%22-4%22%3EHi%21%3C%2Ftext%3E%3Ccircle%20cx%3D%22414%22%20cy%3D%22112%22%20r%3D%2262%22%20fill%3D%22%23f42a41%22%20stroke%3D%22%230f172a%22%20stroke-width%3D%2210%22%2F%3E%3Ctext%20x%3D%22414%22%20y%3D%22132%22%20text-anchor%3D%22middle%22%20font-family%3D%22system-ui%2CArial%2Csans-serif%22%20font-size%3D%2254%22%20font-weight%3D%22800%22%20fill%3D%22%23ffffff%22%3EBD%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="logo.png">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Hind Siliguri',sans-serif;background:#0f172a;color:#e2e8f0}
-.wrap{max-width:640px;margin:0 auto;padding:16px;min-height:100dvh;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:8px 0}
-.card{background:#1e293b;border-radius:16px;padding:18px;margin-top:14px}
-label{display:block;margin:12px 0 6px;font-size:14px;color:#94a3b8}
-select,input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:16px}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:600}
-.primary{background:#22c55e;color:#052e16;width:100%;margin-top:16px;padding:16px 18px;font-size:19px;border-radius:14px;letter-spacing:.2px;box-shadow:0 6px 18px rgba(34,197,94,.35)}.primary:disabled{opacity:.4;box-shadow:none}
-.code-help{margin:20px 0 8px;padding:12px 14px;background:#052e16;border:1px solid #22c55e;border-radius:12px;color:#bbf7d0;font-size:16px;font-weight:700;text-align:center;line-height:1.5}
-.resume-row{display:flex;gap:10px;align-items:stretch}.resume-row input{flex:1;text-align:center;font-size:18px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
-#resumeBtn{background:#22c55e;color:#052e16;padding:12px 22px;font-size:18px;border-radius:12px;white-space:nowrap;box-shadow:0 6px 18px rgba(34,197,94,.35)}
-.ghost{background:#334155;color:#e2e8f0}.danger{background:#ef4444;color:#fff}
-#chat{flex:1;display:none;flex-direction:column}
-#msgs{flex:1;overflow-y:auto;padding:12px 4px;display:flex;flex-direction:column;gap:8px;min-height:300px}
-.m{max-width:80%;padding:10px 14px;border-radius:16px;line-height:1.45;word-break:break-word}
-.me{align-self:flex-end;background:#22c55e;color:#052e16;border-bottom-right-radius:4px}
-.them{align-self:flex-start;background:#334155;border-bottom-left-radius:4px}
-.sys{align-self:center;color:#94a3b8;font-size:13px;text-align:center}
-.row{display:flex;gap:8px}.row input{flex:1}
-.small{font-size:13px;color:#94a3b8}.warn{background:#451a03;border:1px solid #92400e;padding:10px;border-radius:10px;font-size:13px}
-#typing{height:20px;color:#94a3b8;font-size:13px}
-.hist div{border-top:1px solid #334155;padding:8px 0;font-size:14px}
-</style></head><body><div class="wrap">
-<header><h1 id="t-title">💬 Anonymous Chat</h1><button class="ghost" id="langBtn">English</button></header>
-<div class="small" id="online">● …</div>
+:root{--bg:#0b1220;--panel:#111c30;--panel2:#16233c;--line:#24344f;--text:#f1f5f9;--muted:#94a3b8;--green:#22c55e;--green-dark:#052e16;--red:#ef4444;--amber:#f59e0b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:radial-gradient(900px 500px at 85% -10%,rgba(34,197,94,.22),transparent 60%),radial-gradient(700px 420px at -10% 0%,rgba(244,42,65,.12),transparent 55%),var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:#86efac;text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 32px;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 2px 14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:50px;height:50px;flex:none;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.brand h1{font-size:25px;margin:0;line-height:1.1;letter-spacing:-.4px}
+.tagline{font-size:13px;color:#86efac;margin-top:2px}
+.online-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:#bbf7d0;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.hero{text-align:center;padding:26px 10px 8px}
+.hero h2{font-size:clamp(30px,6vw,44px);line-height:1.12;letter-spacing:-.8px;margin:0 0 12px}
+.hero h2 .accent{color:var(--green)}
+.hero p{color:var(--muted);font-size:16px;line-height:1.6;max-width:560px;margin:0 auto}
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0 4px}
+.badge{font-size:13px;font-weight:600;color:#cbd5e1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:16px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.card h3{margin:0 0 6px;font-size:19px;letter-spacing:-.2px}
+.sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+label{display:block;margin:16px 0 7px;font-size:14px;font-weight:600;color:#cbd5e1}
+select,input[type=text]{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:#fff;font-size:16px;outline:none}
+select:focus,input[type=text]:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.22)}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:700;font-family:inherit;transition:transform .08s ease,opacity .15s ease}
+button:active{transform:scale(.98)}
+.primary{background:linear-gradient(180deg,#2ee06f,#16a34a);color:var(--green-dark);width:100%;margin-top:18px;padding:16px 18px;font-size:18px;border-radius:14px;box-shadow:0 10px 26px rgba(34,197,94,.32)}
+.primary:hover{opacity:.94}
+.ghost{background:#1e293b;color:#e2e8f0;border:1px solid var(--line)}
+.danger{background:var(--red);color:#fff}
+.warn{background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.45);color:#fde68a;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.55;margin-top:14px}
+.age-row{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14.5px;line-height:1.5;color:#e2e8f0;cursor:pointer}
+.age-row input{width:19px;height:19px;margin-top:1px;accent-color:var(--green);flex:none}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin:24px 0 4px}
+.divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.code-help{margin:14px 0 4px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.resume-row{display:flex;gap:10px;align-items:stretch;margin-top:8px}
+.resume-row input{flex:1;text-align:center;font-size:18px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+#resumeBtn{background:linear-gradient(180deg,#2ee06f,#16a34a);color:var(--green-dark);padding:12px 22px;font-size:16px;border-radius:12px;white-space:nowrap;box-shadow:0 8px 20px rgba(34,197,94,.28)}
+#startMsg{display:none;margin-top:14px;padding:12px 14px;background:rgba(245,158,11,.12);border:1px solid var(--amber);border-radius:12px;color:#fde68a;font-weight:700;text-align:center;line-height:1.5;font-size:14.5px}
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+.feature{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.feature .icon{font-size:22px;margin-bottom:8px}
+.feature b{display:block;font-size:15px;margin-bottom:5px}
+.feature p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 10px}
+.step .num{width:30px;height:30px;line-height:30px;margin:0 auto 9px;border-radius:50%;background:var(--green);color:var(--green-dark);font-weight:800}
+.step b{display:block;font-size:14px;margin-bottom:4px}
+.step p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+#wait{text-align:center;padding:34px 22px}
+.spinner{width:52px;height:52px;margin:0 auto 16px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--green);animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#chat{flex:1;display:none;flex-direction:column;margin-top:16px}
+.chat-head{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px}
+.chat-head-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#partnerInfo{font-size:17px}
+#roomInfo{display:block;color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+.chat-actions{display:flex;gap:8px;flex:none}
+.chat-actions button{padding:9px 13px;font-size:13.5px;border-radius:10px}
+#t-safety{color:#fde68a;font-size:13px;margin-top:10px}
+#msgs{flex:1;overflow-y:auto;padding:16px 4px;display:flex;flex-direction:column;gap:8px;min-height:320px}
+.m{max-width:80%;padding:11px 15px;border-radius:18px;line-height:1.5;word-break:break-word;font-size:15.5px}
+.me{align-self:flex-end;background:linear-gradient(180deg,#2ee06f,#16a34a);color:var(--green-dark);border-bottom-right-radius:5px;font-weight:550}
+.them{align-self:flex-start;background:#1e293b;border:1px solid var(--line);border-bottom-left-radius:5px}
+.sys{align-self:center;color:var(--muted);font-size:13px;text-align:center;background:rgba(148,163,184,.10);border-radius:999px;padding:6px 13px}
+#typing{height:22px;color:var(--muted);font-size:13px;padding-left:6px}
+.row{display:flex;gap:9px}
+.row input{flex:1;border-radius:14px}
+#sendBtn{width:auto;margin:0;padding:13px 20px;font-size:16px;border-radius:14px}
+.small{font-size:13px;color:var(--muted);line-height:1.6}
+.hist div{border-top:1px solid var(--line);padding:9px 0;font-size:14px;line-height:1.5}
+details.card summary{cursor:pointer;font-weight:700;font-size:16px;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary:after{content:" +";color:var(--green)}
+details[open].card summary:after{content:" −"}
+footer{text-align:center;color:var(--muted);font-size:13px;line-height:1.7;padding:26px 8px 4px}
+footer .brandline{color:#cbd5e1;font-weight:700}
+@media (max-width:560px){.features{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.online-pill{font-size:12px;padding:7px 10px}.brand h1{font-size:22px}.card{padding:18px}.m{max-width:86%}}
+</style>
+</head>
+<body>
+<div class="wrap">
 
-<div class="card" id="gate">
-<p id="t-gate"></p>
-<div class="warn" id="t-warn"></div>
-<label><input type="checkbox" id="age"> <span id="t-age"></span></label>
-<label id="t-my"></label><select id="myCountry"></select>
-<label id="t-want"></label><select id="wantCountry"></select>
-<button class="primary" id="startBtn"></button>
-<div id="startMsg" style="display:none;margin-top:10px;padding:12px;background:#451a03;border:1px solid #f59e0b;border-radius:12px;color:#fde68a;font-weight:700;text-align:center;line-height:1.5"></div>
-<div class="code-help" id="t-codeHelp">এখানে কোড দিয়ে Start-এ চাপ দাও</div>
-<label id="t-resume"></label>
-<div class="resume-row"><input type="text" id="resumeCode" maxlength="8" placeholder="ABC123"><button id="resumeBtn">▶ Start</button></div>
-</div>
+<header>
+  <div class="brand">
+    <svg role="img" aria-label="HelloBD logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#063b2a"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+        <linearGradient id="bub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#00a651"/></linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+      <circle cx="86" cy="92" r="7" fill="#86efac" opacity=".8"/><circle cx="438" cy="424" r="8" fill="#fde68a" opacity=".9"/>
+      <path d="M82 92h348a54 54 0 0 1 54 54v190a54 54 0 0 1-54 54H238l-104 92v-92H82a54 54 0 0 1-54-54V146a54 54 0 0 1 54-54z" fill="url(#bub)"/>
+      <text x="238" y="302" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="150" font-weight="800" fill="#ffffff" letter-spacing="-4">Hi!</text>
+      <circle cx="414" cy="112" r="62" fill="#f42a41" stroke="#0f172a" stroke-width="10"/>
+      <text x="414" y="132" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-size="54" font-weight="800" fill="#ffffff">BD</text>
+    </svg>
+    <div>
+      <h1>HelloBD</h1>
+      <div class="tagline">Say hello to a stranger</div>
+    </div>
+  </div>
+  <div class="online-pill" id="online">● Connecting…</div>
+</header>
 
-<div class="card" id="wait" style="display:none;text-align:center">
-<p style="font-size:40px">🔍</p><p id="t-waiting"></p><p class="small" id="waitInfo"></p>
-<button class="ghost" id="cancelBtn"></button></div>
+<section class="hero">
+  <h2>Meet someone new,<br><span class="accent">instantly.</span></h2>
+  <p>Anonymous one-to-one chat with people around the world. No account, no profile, no downloads — just pick a country and start talking.</p>
+  <div class="badges">
+    <span class="badge">✓ No signup</span>
+    <span class="badge">✓ 100% free</span>
+    <span class="badge">✓ Anonymous</span>
+    <span class="badge">✓ Works on any phone</span>
+  </div>
+</section>
 
-<div id="chat">
-<div class="card" style="padding:12px">
-<b id="partnerInfo"></b> <span class="small" id="roomInfo"></span>
-<div style="float:right"><button class="ghost" id="reportBtn">🚩</button> <button class="danger" id="endBtn">✕</button></div>
-<div class="small" id="t-safety"></div></div>
-<div id="msgs"></div><div id="typing"></div>
-<div class="row"><input type="text" id="msgInput" maxlength="500"><button class="primary" style="width:auto;margin:0" id="sendBtn">➤</button></div>
-</div>
+<main class="card" id="gate">
+  <h3>Start a chat</h3>
+  <p class="sub">Choose your country and who you would like to meet. We will match you with a stranger in seconds.</p>
+  <div class="warn">⚠️ <b>Stay safe:</b> never share your name, phone number, address, photos, or money. Links and phone numbers are blocked automatically. Use Report / Block if anyone behaves badly.</div>
 
-<div class="card hist" id="historyCard" style="display:none"><b id="t-history"></b><div id="history"></div></div>
-<details class="card"><summary id="t-termsTitle" style="cursor:pointer;font-weight:600"></summary>
-<p class="small" id="t-terms" style="line-height:1.6"></p></details>
-<p class="small" style="text-align:center">Life With Saiful • <span id="t-foot"></span></p>
+  <label for="myCountry">Your country</label>
+  <select id="myCountry"></select>
+
+  <label for="wantCountry">I want to chat with someone from</label>
+  <select id="wantCountry"></select>
+
+  <label class="age-row" for="age">
+    <input type="checkbox" id="age">
+    <span>I am 18 or older and I agree to the Community Guidelines below.</span>
+  </label>
+
+  <button class="primary" id="startBtn">▶&nbsp; Start Chatting</button>
+  <div id="startMsg" role="alert"></div>
+
+  <div class="divider">Already chatting?</div>
+  <p class="code-help">Disconnected from a chat? Enter your resume code below, then press Start to rejoin the same conversation.</p>
+  <label for="resumeCode">Resume code</label>
+  <div class="resume-row">
+    <input type="text" id="resumeCode" maxlength="8" placeholder="ABC123" autocomplete="off">
+    <button id="resumeBtn">▶ Start</button>
+  </div>
+</main>
+
+<section class="card" id="wait" style="display:none">
+  <div class="spinner" aria-hidden="true"></div>
+  <h3>Finding your chat partner…</h3>
+  <p class="small" id="waitInfo"></p>
+  <p class="small">This usually takes a few seconds. If nobody from your chosen country is online, we will widen the search automatically.</p>
+  <button class="ghost" id="cancelBtn" style="margin-top:12px">Cancel</button>
+</section>
+
+<section id="chat" aria-label="Chat">
+  <div class="chat-head">
+    <div class="chat-head-top">
+      <div>
+        <b id="partnerInfo"></b>
+        <span id="roomInfo"></span>
+      </div>
+      <div class="chat-actions">
+        <button class="ghost" id="reportBtn" title="Report and block this person">🚩 Report</button>
+        <button class="danger" id="endBtn" title="End this chat">End Chat</button>
+      </div>
+    </div>
+    <div id="t-safety">🔒 You are anonymous. Never share personal information, photos, or money.</div>
+  </div>
+  <div id="msgs"></div>
+  <div id="typing"></div>
+  <div class="row">
+    <input type="text" id="msgInput" maxlength="500" placeholder="Type a message…" autocomplete="off">
+    <button class="primary" id="sendBtn" aria-label="Send message">Send ➤</button>
+  </div>
+</section>
+
+<section class="features" aria-label="Features">
+  <div class="feature"><div class="icon">🎭</div><b>Fully anonymous</b><p>No name, no photo, no profile. You chat under a random codename only.</p></div>
+  <div class="feature"><div class="icon">🌍</div><b>Choose a country</b><p>Meet people from Bangladesh, India, Saudi Arabia, the USA — or anywhere in the world.</p></div>
+  <div class="feature"><div class="icon">↩️</div><b>Resume anytime</b><p>Got disconnected? Your resume code brings you straight back to the same chat.</p></div>
+  <div class="feature"><div class="icon">🛡️</div><b>Safety first</b><p>Links, phone numbers, and abusive language are blocked. Report and block in one tap.</p></div>
+</section>
+
+<section class="card" aria-label="How it works">
+  <h3>How HelloBD works</h3>
+  <div class="steps">
+    <div class="step"><div class="num">1</div><b>Pick a country</b><p>Tell us where you are and who you want to meet.</p></div>
+    <div class="step"><div class="num">2</div><b>Get matched</b><p>We connect you with a stranger who is online right now.</p></div>
+    <div class="step"><div class="num">3</div><b>Say hello</b><p>Chat freely — and keep your resume code to come back.</p></div>
+  </div>
+</section>
+
+<section class="card hist" id="historyCard" style="display:none">
+  <h3>Chat history</h3>
+  <p class="sub">Saved only on this device, so you can pick up where you left off.</p>
+  <div id="history"></div>
+</section>
+
+<details class="card">
+  <summary>Community Guidelines &amp; Privacy</summary>
+  <p class="small" style="margin-top:12px">
+    <b style="color:#e2e8f0">Adults only (18+).</b> Harassment, hate speech, obscenity, scams, and asking for money or personal details are strictly prohibited. Anyone who breaks these rules should be reported and blocked immediately.<br><br>
+    <b style="color:#e2e8f0">Your privacy.</b> HelloBD requires no signup. Your codename, country selection, blocked list, and chat backup are stored only in your own browser on your device — we do not run user accounts.<br><br>
+    <b style="color:#e2e8f0">Please note.</b> Messages are not end-to-end encrypted, so never write anything secret or personal. Each user is solely responsible for their own behaviour and messages. If a conversation makes you uncomfortable, end the chat and use Report / Block.
+  </p>
+</details>
+
+<footer>
+  <div class="brandline">HelloBD</div>
+  Say hello to a stranger — free, anonymous, worldwide.<br>
+  A Life With Saiful product · © 2026 HelloBD. All rights reserved.
+</footer>
+
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const COUNTRIES=[["BD","🇧🇩 Bangladesh"],["IN","🇮🇳 India"],["PK","🇵🇰 Pakistan"],["SA","🇸🇦 Saudi Arabia"],["AE","🇦🇪 UAE"],["QA","🇶🇦 Qatar"],["KW","🇰🇼 Kuwait"],["MY","🇲🇾 Malaysia"],["SG","🇸🇬 Singapore"],["GB","🇬🇧 UK"],["US","🇺🇸 USA"],["CA","🇨🇦 Canada"],["AU","🇦🇺 Australia"],["NP","🇳🇵 Nepal"],["LK","🇱🇰 Sri Lanka"],["ID","🇮🇩 Indonesia"],["TR","🇹🇷 Turkey"],["EG","🇪🇬 Egypt"],["NG","🇳🇬 Nigeria"],["BR","🇧🇷 Brazil"],["DE","🇩🇪 Germany"],["FR","🇫🇷 France"],["IT","🇮🇹 Italy"],["ES","🇪🇸 Spain"],["JP","🇯🇵 Japan"],["KR","🇰🇷 South Korea"],["CN","🇨🇳 China"],["RU","🇷🇺 Russia"],["ZA","🇿🇦 South Africa"],["ANY","🌍 Worldwide / যেকোনো দেশ"]];
-const T={bn:{title:"💬 অচেনা বন্ধু চ্যাট",gate:"নাম ছাড়া, সাইন-আপ ছাড়া — পছন্দের দেশের অচেনা মানুষের সঙ্গে চ্যাট করুন।",warn:"⚠️ নিজের নাম, নম্বর, ঠিকানা, টাকা বা ছবি কাউকে দেবেন না। লিংক/নম্বর পাঠানো বন্ধ আছে। খারাপ আচরণে Report/Block করুন।",age:"আমার বয়স ১৮+ এবং নিয়ম মানব",my:"আমার দেশ",want:"যে দেশের মানুষের সঙ্গে কথা বলতে চাই",start:"▶ Start — চ্যাট শুরু করুন",codeHelp:"এখানে কোড দিয়ে Start-এ চাপ দাও",needAge:"আগে উপরে ১৮+ বাক্সে টিক দিন, তারপর Start-এ চাপ দিন।",needCode:"আগের চ্যাটের কোড এখানে লিখুন। কোড না থাকলে উপরের Start দিয়ে নতুন চ্যাট শুরু করুন।",resume:"আগের চ্যাটে ফিরতে Resume Code",waiting:"অচেনা বন্ধু খুঁজছি…",cancel:"বাতিল",safety:"ব্যক্তিগত তথ্য দেবেন না",history:"আগের চ্যাট (ব্যাকআপ)",foot:"নিরাপদে চ্যাট করুন",online:n=>`● এখন অনলাইনে: ${n} জন`,first:"আপনিই প্রথম! বন্ধুদের লিংকটা পাঠান।",typing:"লিখছে…",ended:"চ্যাট শেষ হয়েছে।",blocked:"এই বার্তা পাঠানো যাবে না (লিংক/নম্বর/খারাপ ভাষা)।",partner:(c,code)=>`অচেনা বন্ধু • ${c}`,room:c=>`Resume Code: ${c} (ডিসকানেক্ট হলে এই কোডে ফিরুন)`,away:"বন্ধুর সংযোগ বিচ্ছিন্ন — অপেক্ষা করুন, ফিরে আসতে পারে…",back:"বন্ধু ফিরে এসেছে ✅",reported:"Report করা হয়েছে, Block করা হয়েছে।",placeholder:"বার্তা লিখুন…",termsTitle:"নিয়ম ও গোপনীয়তা",terms:"শুধু ১৮+ প্রাপ্তবয়স্কদের জন্য। হয়রানি, অশ্লীলতা, প্রতারণা, টাকা চাওয়া বা ব্যক্তিগত তথ্য চাওয়া নিষেধ — Report/Block করুন। সাইন-আপ নেই; আপনার ছদ্মনাম, দেশ ও চ্যাট-ব্যাকআপ শুধু আপনার নিজের ফোন/ব্রাউজারেই থাকে। সতর্কতা: বার্তা এনক্রিপ্ট করা নয়, তাই গোপন বা ব্যক্তিগত কিছু লিখবেন না। অন্য ব্যবহারকারীর আচরণের দায় তার নিজের।"},
-en:{title:"💬 Anonymous Chat",gate:"No name, no signup — chat with a stranger from a country you choose.",warn:"⚠️ Never share your name, number, address, money or photos. Links/numbers are blocked. Report/Block bad behaviour.",age:"I am 18+ and agree to the rules",my:"My country",want:"I want to chat with someone from",start:"▶ Start chatting",codeHelp:"Enter your code here, then press Start",needAge:"First tick the 18+ box above, then press Start.",needCode:"Type your previous chat code here. If you have no code, use the upper Start for a new chat.",resume:"Resume code to rejoin a chat",waiting:"Finding a stranger…",cancel:"Cancel",safety:"Do not share personal info",history:"Past chats (backup)",foot:"Chat safely",online:n=>`● Online now: ${n}`,first:"You are the first one here! Share the link with friends.",typing:"typing…",ended:"Chat ended.",blocked:"Message blocked (link/number/abuse).",partner:(c,code)=>`Stranger • ${c}`,room:c=>`Resume Code: ${c} (use it to rejoin if disconnected)`,away:"Partner disconnected — please wait, they may return…",back:"Partner is back ✅",reported:"Reported and blocked.",placeholder:"Type a message…",termsTitle:"Rules & Privacy",terms:"Adults 18+ only. Harassment, obscenity, scams, asking for money or personal details are forbidden — use Report/Block. No signup; your codename, country and chat backup stay only in your own phone/browser. Warning: messages are not encrypted, so never write anything secret or personal. Each user is responsible for their own behaviour."}};
-let lang=localStorage.getItem('ac-lang')||'bn';
-function applyLang(){const t=T[lang];document.documentElement.lang=lang;$('langBtn').textContent=lang=='bn'?'English':'বাংলা';
-$('t-title').textContent=t.title;$('t-gate').textContent=t.gate;$('t-warn').textContent=t.warn;$('t-age').textContent=t.age;
-$('t-my').textContent=t.my;$('t-want').textContent=t.want;$('startBtn').textContent=t.start;$('t-codeHelp').textContent=t.codeHelp;$('t-resume').textContent=t.resume;
-$('t-waiting').textContent=t.waiting;$('cancelBtn').textContent=t.cancel;$('t-safety').textContent=t.safety;
-$('t-history').textContent=t.history;$('t-foot').textContent=t.foot;$('t-termsTitle').textContent=t.termsTitle;$('t-terms').textContent=t.terms;$('msgInput').placeholder=t.placeholder;renderHistory();updateOnline();}
-$('langBtn').onclick=()=>{lang=lang=='bn'?'en':'bn';localStorage.setItem('ac-lang',lang);applyLang()};
+const COUNTRIES=[["BD","🇧🇩 Bangladesh"],["IN","🇮🇳 India"],["PK","🇵🇰 Pakistan"],["SA","🇸🇦 Saudi Arabia"],["AE","🇦🇪 UAE"],["QA","🇶🇦 Qatar"],["KW","🇰🇼 Kuwait"],["MY","🇲🇾 Malaysia"],["SG","🇸🇬 Singapore"],["GB","🇬🇧 United Kingdom"],["US","🇺🇸 United States"],["CA","🇨🇦 Canada"],["AU","🇦🇺 Australia"],["NP","🇳🇵 Nepal"],["LK","🇱🇰 Sri Lanka"],["ID","🇮🇩 Indonesia"],["TR","🇹🇷 Turkey"],["EG","🇪🇬 Egypt"],["NG","🇳🇬 Nigeria"],["BR","🇧🇷 Brazil"],["DE","🇩🇪 Germany"],["FR","🇫🇷 France"],["IT","🇮🇹 Italy"],["ES","🇪🇸 Spain"],["JP","🇯🇵 Japan"],["KR","🇰🇷 South Korea"],["CN","🇨🇳 China"],["RU","🇷🇺 Russia"],["ZA","🇿🇦 South Africa"],["ANY","🌍 Worldwide — any country"]];
+const T={
+ needAge:"Please confirm you are 18 or older first, then press Start Chatting.",
+ needCode:"Please enter your resume code. If you do not have one, use Start Chatting above to begin a new chat.",
+ online:n=>`● ${n} online now`,
+ first:"You are the first one here — share HelloBD with your friends!",
+ typing:"is typing…",
+ ended:"This chat has ended.",
+ blocked:"Message blocked. Links, phone numbers, and abusive language are not allowed.",
+ partner:c=>`Stranger • ${c}`,
+ room:c=>`Resume code: ${c} — save it to rejoin this chat if you get disconnected.`,
+ away:"Your partner disconnected. Please wait — they may reconnect…",
+ back:"Your partner is back ✅",
+ reported:"Thank you. This person has been reported and blocked."
+};
 for(const [c,n] of COUNTRIES){if(c!='ANY')$('myCountry').add(new Option(n,c));$('wantCountry').add(new Option(n,c));}
-$('myCountry').value=localStorage.getItem('ac-my')||'BD';$('wantCountry').value=localStorage.getItem('ac-want')||'ANY';
+$('myCountry').value=localStorage.getItem('ac-my')||'BD';
+$('wantCountry').value=localStorage.getItem('ac-want')||'ANY';
 $('age').onchange=e=>{if(e.target.checked)$('startMsg').style.display='none';};
 function showMsg(t){const m=$('startMsg');m.textContent=t;m.style.display='block';m.scrollIntoView({behavior:'smooth',block:'center'});}
-function requireAge(){if($('age').checked)return true;showMsg(T[lang].needAge);$('age').focus();return false;}
+function requireAge(){if($('age').checked)return true;showMsg(T.needAge);$('age').focus();return false;}
 
-// safety filter
-const ABUSE=['fuck','shit','bitch','asshole','sex chat','nude','porn','মাদারচোদ','খানকি','বাল','চুদি','হোগা','মাগি','শালা কুত্তা'];
-function clean(s){const low=s.toLowerCase().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+// Safety filter: blocks links, emails, phone numbers (including Bengali digits) and abusive words.
+const ABUSE=['fuck','shit','bitch','asshole','sex chat','nude','porn',
+ '\u09ae\u09be\u09a6\u09be\u09b0\u099a\u09cb\u09a6','\u0996\u09be\u09a8\u0995\u09bf','\u09ac\u09be\u09b2','\u099a\u09c1\u09a6\u09bf','\u09b9\u09cb\u0997\u09be','\u09ae\u09be\u0997\u09bf'];
+function clean(s){
+ const low=s.toLowerCase().replace(/[\u09e6-\u09ef]/g,d=>'\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef'.indexOf(d));
  if(/https?:|www\.|\.com|\.bd|\.net|@|\+?\d[\d\s-]{6,}\d/.test(low))return false;
- return !ABUSE.some(w=>low.includes(w));}
+ return !ABUSE.some(w=>low.includes(w));
+}
 
-// identity
-let myId=localStorage.getItem('ac-id');if(!myId){myId='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('ac-id',myId);}
-const NAMES=['নীল আকাশ','চাঁদনী','পাখি','নদী','বৃষ্টি','তারা','সাগর','ফুল','মেঘ','রোদ','Blue Sky','Moon','River','Star','Cloud','Ocean','Flower','Rain'];
-let myName=localStorage.getItem('ac-name');if(!myName){myName=NAMES[Math.floor(Math.random()*NAMES.length)]+'-'+Math.floor(100+Math.random()*900);localStorage.setItem('ac-name',myName);}
+// Anonymous identity (stored only on this device)
+let myId=localStorage.getItem('ac-id');
+if(!myId){myId='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('ac-id',myId);}
+const NAMES=['Blue Sky','Moonlight','River','Star','Cloud','Ocean','Flower','Rain','Sunshine','Breeze','Falcon','Lotus','Comet','Harbor','Meadow','Aurora'];
+let myName=localStorage.getItem('ac-name');
+// Replace any legacy non-English codename with a fresh English one.
+if(!myName||/[^\x00-\x7F]/.test(myName)){myName=NAMES[Math.floor(Math.random()*NAMES.length)]+'-'+Math.floor(100+Math.random()*900);localStorage.setItem('ac-name',myName);}
 let blocked=JSON.parse(localStorage.getItem('ac-blocked')||'[]');
 
-// MQTT public broker (free, no account) with fallback
+// Real-time matching via free public MQTT brokers (no account, no server to run)
 const PREFIX='lws-anon-chat-v1';
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 let client,state='idle',partner=null,room=null,peers={},waitSince=0,inviteLock=false;
-function connect(bi=0){client=mqtt.connect(BROKERS[bi%BROKERS.length],{clientId:myId+'-'+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:10000,
- will:{topic:`${PREFIX}/presence/${myId}`,payload:'',retain:true}});
+function connect(bi=0){
+ client=mqtt.connect(BROKERS[bi%BROKERS.length],{clientId:myId+'-'+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:10000,
+  will:{topic:`${PREFIX}/presence/${myId}`,payload:'',retain:true}});
  client.on('connect',()=>{client.subscribe([`${PREFIX}/presence/+`,`${PREFIX}/inbox/${myId}`]);heartbeat();});
  client.on('message',onMsg);
- client.on('offline',()=>{if(state=='chat')sys(T[lang].away);});
- client.on('error',()=>{try{client.end(true)}catch(e){} setTimeout(()=>connect(bi+1),3000);});}
+ client.on('offline',()=>{if(state=='chat')sys(T.away);});
+ client.on('error',()=>{try{client.end(true)}catch(e){} setTimeout(()=>connect(bi+1),3000);});
+}
 function pub(topic,obj,retain){client&&client.connected&&client.publish(topic,typeof obj=='string'?obj:JSON.stringify(obj),{retain:!!retain});}
-function heartbeat(){if(!client||!client.connected)return;
- pub(`${PREFIX}/presence/${myId}`,{id:myId,name:myName,country:$('myCountry').value,want:$('wantCountry').value,state,ts:Date.now()},true);}
+function heartbeat(){
+ if(!client||!client.connected)return;
+ pub(`${PREFIX}/presence/${myId}`,{id:myId,name:myName,country:$('myCountry').value,want:$('wantCountry').value,state,ts:Date.now()},true);
+}
 setInterval(heartbeat,5000);
-function updateOnline(){const now=Date.now();const n=Object.values(peers).filter(p=>now-p.ts<15000).length+1;
- $('online').textContent=T[lang].online(n)+(n<=1?' — '+T[lang].first:'');}
+function updateOnline(){
+ const now=Date.now();
+ const n=Object.values(peers).filter(p=>now-p.ts<15000).length+1;
+ $('online').textContent=T.online(n)+(n<=1?' — '+T.first:'');
+}
 setInterval(()=>{updateOnline();tryMatch();},3000);
 
-function compatible(p){const my=$('myCountry').value,want=$('wantCountry').value;
- const broad=Date.now()-waitSince>25000;
+function compatible(p){
+ const my=$('myCountry').value,want=$('wantCountry').value;
+ const broad=Date.now()-waitSince>25000; // widen search after 25 seconds
  return p.state=='waiting'&&p.id!=myId&&!blocked.includes(p.id)&&
-  (broad||((want=='ANY'||want==p.country)&&(p.want=='ANY'||p.want==my)));}
-function tryMatch(){if(state!='waiting'||inviteLock)return;
+  (broad||((want=='ANY'||want==p.country)&&(p.want=='ANY'||p.want==my)));
+}
+function tryMatch(){
+ if(state!='waiting'||inviteLock)return;
  const cands=Object.values(peers).filter(compatible).sort((a,b)=>a.id<b.id?-1:1);
- if(!cands.length)return;const p=cands[0];
- if(myId<p.id){ // lower id invites, avoids double-pairing
-  inviteLock=true;room=Math.random().toString(36).slice(2,8).toUpperCase();
+ if(!cands.length)return;
+ const p=cands[0];
+ if(myId<p.id){ // lower id sends the invite, avoiding double-pairing
+  inviteLock=true;
+  room=Math.random().toString(36).slice(2,8).toUpperCase();
   pub(`${PREFIX}/inbox/${p.id}`,{type:'invite',from:myId,name:myName,country:$('myCountry').value,room});
-  setTimeout(()=>{inviteLock=false;},6000);}}
-function joinRoom(r,p){room=r;partner=p;state='chat';inviteLock=false;heartbeat();
+  setTimeout(()=>{inviteLock=false;},6000);
+ }
+}
+function joinRoom(r,p){
+ room=r;partner=p;state='chat';inviteLock=false;heartbeat();
  client.subscribe(`${PREFIX}/room/${room}`);
  $('gate').style.display='none';$('wait').style.display='none';$('chat').style.display='flex';$('msgs').innerHTML='';
  const cname=(COUNTRIES.find(c=>c[0]==p.country)||[])[1]||p.country;
- $('partnerInfo').textContent=T[lang].partner(cname)+' • '+p.name;$('roomInfo').textContent=T[lang].room(room);
+ $('partnerInfo').textContent=T.partner(cname)+' • '+p.name;
+ $('roomInfo').textContent=T.room(room);
  localStorage.setItem('ac-session',JSON.stringify({room,partner:p,ts:Date.now()}));
- pub(`${PREFIX}/room/${room}`,{type:'hello',from:myId,name:myName,country:$('myCountry').value});}
-function onMsg(topic,payload){const s=payload.toString();
- if(topic.startsWith(`${PREFIX}/presence/`)){if(!s){delete peers[topic.split('/').pop()];}else{try{const p=JSON.parse(s);peers[p.id]=p;}catch(e){}}updateOnline();tryMatch();return;}
+ pub(`${PREFIX}/room/${room}`,{type:'hello',from:myId,name:myName,country:$('myCountry').value});
+ $('msgInput').focus();
+}
+function onMsg(topic,payload){
+ const s=payload.toString();
+ if(topic.startsWith(`${PREFIX}/presence/`)){
+  if(!s){delete peers[topic.split('/').pop()];}
+  else{try{const p=JSON.parse(s);peers[p.id]=p;}catch(e){}}
+  updateOnline();tryMatch();return;
+ }
  let m;try{m=JSON.parse(s)}catch(e){return}
  if(topic==`${PREFIX}/inbox/${myId}`){
   if(m.type=='invite'&&state=='waiting'&&!blocked.includes(m.from)){
    pub(`${PREFIX}/inbox/${m.from}`,{type:'accept',from:myId,name:myName,country:$('myCountry').value,room:m.room});
-   joinRoom(m.room,{id:m.from,name:m.name,country:m.country});}
+   joinRoom(m.room,{id:m.from,name:m.name,country:m.country});
+  }
   if(m.type=='accept'&&state=='waiting'&&m.room==room)joinRoom(room,{id:m.from,name:m.name,country:m.country});
-  return;}
+  return;
+ }
  if(room&&topic==`${PREFIX}/room/${room}`&&m.from!=myId){
-  if(m.type=='msg'){if(clean(m.text)){addMsg(m.text,'them');saveHist(m.text,partner?partner.name:'?');}}
-  if(m.type=='typing'){$('typing').textContent=(partner?partner.name:'')+' '+T[lang].typing;clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',2500);}
-  if(m.type=='hello'){sys(T[lang].back);if(!partner)partner={id:m.from,name:m.name,country:m.country};}
-  if(m.type=='end'){sys(T[lang].ended);endChat(false);}
-  if(m.type=='away')sys(T[lang].away);}}
+  if(m.type=='msg'&&clean(m.text)){addMsg(m.text,'them');saveHist(m.text,partner?partner.name:'Stranger');}
+  if(m.type=='typing'){$('typing').textContent=(partner?partner.name:'Stranger')+' '+T.typing;clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',2500);}
+  if(m.type=='hello'){sys(T.back);if(!partner)partner={id:m.from,name:m.name,country:m.country};}
+  if(m.type=='end'){sys(T.ended);endChat(false);}
+  if(m.type=='away')sys(T.away);
+ }
+}
 window.addEventListener('beforeunload',()=>{if(state=='chat'&&room)pub(`${PREFIX}/room/${room}`,{type:'away',from:myId});});
 
 function sys(t){const d=document.createElement('div');d.className='m sys';d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
 function addMsg(t,who){const d=document.createElement('div');d.className='m '+who;d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;}
-function saveHist(text,who){let h=JSON.parse(localStorage.getItem('ac-history')||'[]');
- h.push({room,who,text,ts:Date.now()});localStorage.setItem('ac-history',JSON.stringify(h.slice(-200)));renderHistory();}
-function renderHistory(){const h=JSON.parse(localStorage.getItem('ac-history')||'[]');
+function saveHist(text,who){
+ let h=JSON.parse(localStorage.getItem('ac-history')||'[]');
+ h.push({room,who,text,ts:Date.now()});
+ localStorage.setItem('ac-history',JSON.stringify(h.slice(-200)));
+ renderHistory();
+}
+function renderHistory(){
+ const h=JSON.parse(localStorage.getItem('ac-history')||'[]');
  $('historyCard').style.display=h.length?'block':'none';
- $('history').innerHTML=h.slice(-10).reverse().map(x=>`<div><b>${x.who}</b>: ${x.text.replace(/</g,'&lt;')} <span class="small">${new Date(x.ts).toLocaleString()}</span></div>`).join('');}
-function send(){const v=$('msgInput').value.trim();if(!v||state!='chat')return;
- if(!clean(v)){sys(T[lang].blocked);return;}
- pub(`${PREFIX}/room/${room}`,{type:'msg',from:myId,text:v});addMsg(v,'me');saveHist(v,myName);$('msgInput').value='';}
-$('sendBtn').onclick=send;$('msgInput').onkeydown=e=>{if(e.key=='Enter')send();};
-let lastType=0;$('msgInput').oninput=()=>{if(Date.now()-lastType>2000&&state=='chat'){lastType=Date.now();pub(`${PREFIX}/room/${room}`,{type:'typing',from:myId});}};
-function endChat(notify=true){if(notify&&room)pub(`${PREFIX}/room/${room}`,{type:'end',from:myId});
- if(room)client.unsubscribe(`${PREFIX}/room/${room}`);
+ $('history').innerHTML=h.slice(-10).reverse().map(x=>`<div><b>${String(x.who).replace(/</g,'&lt;')}</b>: ${String(x.text).replace(/</g,'&lt;')} <span class="small">${new Date(x.ts).toLocaleString('en-GB')}</span></div>`).join('');
+}
+function send(){
+ const v=$('msgInput').value.trim();
+ if(!v||state!='chat')return;
+ if(!clean(v)){sys(T.blocked);return;}
+ pub(`${PREFIX}/room/${room}`,{type:'msg',from:myId,text:v});
+ addMsg(v,'me');saveHist(v,myName);$('msgInput').value='';
+}
+$('sendBtn').onclick=send;
+$('msgInput').onkeydown=e=>{if(e.key=='Enter')send();};
+let lastType=0;
+$('msgInput').oninput=()=>{if(Date.now()-lastType>2000&&state=='chat'){lastType=Date.now();pub(`${PREFIX}/room/${room}`,{type:'typing',from:myId});}};
+function endChat(notify=true){
+ if(notify&&room)pub(`${PREFIX}/room/${room}`,{type:'end',from:myId});
+ if(room&&client)client.unsubscribe(`${PREFIX}/room/${room}`);
  state='idle';partner=null;room=null;localStorage.removeItem('ac-session');heartbeat();
- $('chat').style.display='none';$('wait').style.display='none';$('gate').style.display='block';}
+ $('chat').style.display='none';$('wait').style.display='none';$('gate').style.display='block';
+}
 $('endBtn').onclick=()=>endChat(true);
-$('reportBtn').onclick=()=>{if(partner){blocked.push(partner.id);localStorage.setItem('ac-blocked',JSON.stringify(blocked));
- pub(`${PREFIX}/reports`,{from:myId,reported:partner.id,room,ts:Date.now()});alert(T[lang].reported);}endChat(true);};
-$('startBtn').onclick=()=>{if(!requireAge())return;$('startMsg').style.display='none';localStorage.setItem('ac-my',$('myCountry').value);localStorage.setItem('ac-want',$('wantCountry').value);
- state='waiting';waitSince=Date.now();$('gate').style.display='none';$('wait').style.display='block';
- $('waitInfo').textContent=myName+' • '+(COUNTRIES.find(c=>c[0]==$('myCountry').value)||[])[1];heartbeat();tryMatch();};
+$('reportBtn').onclick=()=>{
+ if(partner){
+  blocked.push(partner.id);
+  localStorage.setItem('ac-blocked',JSON.stringify(blocked));
+  pub(`${PREFIX}/reports`,{from:myId,reported:partner.id,room,ts:Date.now()});
+  alert(T.reported);
+ }
+ endChat(true);
+};
+$('startBtn').onclick=()=>{
+ if(!requireAge())return;
+ $('startMsg').style.display='none';
+ localStorage.setItem('ac-my',$('myCountry').value);
+ localStorage.setItem('ac-want',$('wantCountry').value);
+ state='waiting';waitSince=Date.now();
+ $('gate').style.display='none';$('wait').style.display='block';
+ $('waitInfo').textContent='You are chatting as '+myName+' • '+((COUNTRIES.find(c=>c[0]==$('myCountry').value)||[])[1]||'');
+ heartbeat();tryMatch();
+};
 $('cancelBtn').onclick=()=>{state='idle';heartbeat();$('wait').style.display='none';$('gate').style.display='block';};
-$('resumeBtn').onclick=()=>{if(!requireAge())return;const code=$('resumeCode').value.trim().toUpperCase();if(code.length<4){showMsg(T[lang].needCode);$('resumeCode').focus();return;}$('startMsg').style.display='none';
+$('resumeBtn').onclick=()=>{
+ if(!requireAge())return;
+ const code=$('resumeCode').value.trim().toUpperCase();
+ if(code.length<4){showMsg(T.needCode);$('resumeCode').focus();return;}
+ $('startMsg').style.display='none';
  const sess=JSON.parse(localStorage.getItem('ac-session')||'null');
- joinRoom(code,sess&&sess.room==code?sess.partner:{id:'?',name:'Stranger',country:'ANY'});};
+ joinRoom(code,sess&&sess.room==code?sess.partner:{id:'?',name:'Stranger',country:'ANY'});
+};
 $('resumeCode').onkeydown=e=>{if(e.key=='Enter')$('resumeBtn').click();};
-connect();applyLang();
-</script></body></html>
+connect();
+renderHistory();
+updateOnline();
+</script>
+</body>
+</html>
